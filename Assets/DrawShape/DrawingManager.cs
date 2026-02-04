@@ -6,6 +6,9 @@ public class DrawingManager : MonoBehaviour
     [SerializeField] private Material meshMaterial;
     [SerializeField] private float minPointDistance = 0.2f;
     [SerializeField] private float meshWidth = 0.1f;
+    [SerializeField] private float meshRadius = 0.05f; // new: radius for tube mesh
+    [SerializeField] private int radialSegments = 12; // new: quality of tube
+    [SerializeField] private bool capEnds = true; // new: whether to cap tube ends
 
     private Camera mainCamera;
     private List<Vector3> currentPoints = new List<Vector3>();
@@ -49,7 +52,7 @@ public class DrawingManager : MonoBehaviour
         previewMeshFilter = previewObj.AddComponent<MeshFilter>();
         previewMeshRenderer = previewObj.AddComponent<MeshRenderer>();
         previewMeshRenderer.material = meshMaterial;
-        MeshGenerator.strokeWidth = meshWidth;
+        //MeshGenerator.strokeWidth = meshWidth; // no longer used for tube
         previewMeshFilter.mesh = new Mesh();
     }
 
@@ -62,10 +65,12 @@ public class DrawingManager : MonoBehaviour
         {
             Vector3 hitPoint = ray.GetPoint(distance);
 
-            if (currentPoints.Count == 0 || Vector3.Distance(hitPoint, currentPoints[currentPoints.Count - 1]) >= minPointDistance)
+            if (currentPoints.Count == 0 ||
+                Vector3.Distance(hitPoint, currentPoints[currentPoints.Count - 1]) >= minPointDistance)
             {
                 currentPoints.Add(hitPoint);
-                Mesh mesh = MeshGenerator.GeneratePathMesh(currentPoints, MeshGenerator.strokeWidth);
+                // Use tube mesh generation instead of flat ribbon
+                Mesh mesh = MeshGenerator.GenerateTubeMesh(currentPoints, meshRadius, radialSegments, capEnds);
                 previewMeshFilter.mesh = mesh;
             }
         }
@@ -78,13 +83,14 @@ public class DrawingManager : MonoBehaviour
         {
             Mesh finalMesh = previewMeshFilter.mesh;
             MeshCollider meshCollider = previewMeshFilter.gameObject.AddComponent<MeshCollider>();
-            meshCollider.convex = true;
+            //meshCollider.convex = true;
             meshCollider.sharedMesh = finalMesh;
-            Rigidbody rb = previewMeshFilter.gameObject.AddComponent<Rigidbody>();
-            rb.mass = 1f;
+            //Rigidbody rb = previewMeshFilter.gameObject.AddComponent<Rigidbody>();
+            // rb.mass = 1f;
             previewMeshFilter = null;
             previewMeshRenderer = null;
         }
+
         currentPoints.Clear();
     }
 }
